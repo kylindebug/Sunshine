@@ -377,16 +377,18 @@ is disabled. The same live refresh used by the keyboard path also switches the m
 requiring a Sunshine restart.
 
 ### Mouse cursor disappears on the host after disconnecting
-On Windows, disabling the touchpad and having no usable mouse can make the system hide the cursor. Sunshine temporarily
-enables Mouse Keys when a stream needs a cursor. After the last stream disconnects, it restores the original settings
-only if Windows still reports a mouse after removing that temporary fallback. Otherwise it retains the runtime fallback
-and logs `CURSOR_RESTORE_DEFERRED`, keeping the desktop usable.
+On Windows, disabling the touchpad and having no usable mouse can make the system hide the cursor. Cursor protection
+now only observes pointing-device availability. It never enables, restores or retains Mouse Keys, changes Num Lock,
+or changes touchpad settings during connection, reconnection, capture or disconnection. A user's existing Mouse Keys
+setting, including a manually disabled setting, remains untouched.
 
-Connecting or moving a local mouse retries restoration and logs `CURSOR_RESTORE_COMPLETE` when successful. This passive
-observer does not suppress normal mouse input. Existing Mouse Keys speeds and hotkeys are preserved, no change is saved
-to the user profile, and a manual settings change relinquishes Sunshine's ownership (`CURSOR_USER_OVERRIDE`). If the
-observer cannot start, restoration is retried on a later stream transition. A retained fallback may remain enabled until
-the Windows session ends if Sunshine exits before a local mouse returns.
+Mouse Keys can consume numeric-keypad input. Earlier custom builds enabled it as a cursor workaround and sometimes
+kept it enabled after disconnection. That workaround and its background restoration observer have been removed.
+`CURSOR_NO_MOUSE` reports missing pointing hardware without changing accessibility settings;
+`CURSOR_SETTINGS_PRESERVED` confirms that stream cleanup did not modify these settings.
+
+If Windows reports no pointing device, the host cursor can remain hidden. Connect a usable mouse or enable a touchpad
+when local pointer control is required. This build deliberately does not trade numeric-keypad operation for a cursor.
 
 ### Native privacy desktop returns 503 after locking Windows
 A 503 response containing `Display validation: Windows error 5` means that Windows denied display configuration access
