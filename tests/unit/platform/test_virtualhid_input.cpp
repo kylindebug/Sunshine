@@ -898,6 +898,21 @@ TEST_F(VirtualHidDeviceTest, PlatformWrappersForwardToVirtualHidContext) {
   const auto capabilities = static_cast<std::uint16_t>(LI_CCAP_ACCEL | LI_CCAP_GYRO | LI_CCAP_TOUCHPAD | LI_CCAP_BATTERY_STATE);
   const platf::gamepad_id_t gamepad_id {0, 2};
   const platf::gamepad_arrival_t gamepad_metadata {LI_CTYPE_PS, capabilities, 0};
+#ifdef _WIN32
+  // Even a capable fake runtime and legacy configuration cannot restore a
+  // controller backend removed from the Windows desktop fork.
+  EXPECT_EQ(platf::alloc_gamepad(platform_input, gamepad_id, gamepad_metadata, feedback_queue()), -1);
+  EXPECT_EQ(platf::rebind_gamepad(platform_input, gamepad_id, feedback_queue()), -1);
+  EXPECT_FALSE(platf::virtualhid::has_gamepad(platform_context, 0));
+  EXPECT_TRUE(platf::supported_gamepads(std::addressof(platform_input)).empty());
+  EXPECT_TRUE(platf::supported_gamepads(nullptr).empty());
+  EXPECT_EQ(platf::get_capabilities() & platf::platform_caps::controller_touch, 0U);
+  platf::free_gamepad(platform_input, 0);
+  platf::gamepad_update(platform_input, 0, {});
+  platf::gamepad_touch(platform_input, {{0, 2}, LI_TOUCH_EVENT_DOWN, 1, 0.25F, 0.5F, 1.0F});
+  platf::gamepad_motion(platform_input, {{0, 2}, LI_MOTION_TYPE_ACCEL, 1.0F, 2.0F, 3.0F});
+  platf::gamepad_battery(platform_input, {{0, 2}, LI_BATTERY_STATE_FULL, 100});
+#else
   ASSERT_EQ(platf::alloc_gamepad(platform_input, gamepad_id, gamepad_metadata, feedback_queue()), 0);
   auto *adapter = platf::virtualhid::gamepad_adapter_for_testing(platform_context, 0);
   ASSERT_NE(adapter, nullptr);
@@ -914,7 +929,7 @@ TEST_F(VirtualHidDeviceTest, PlatformWrappersForwardToVirtualHidContext) {
   ASSERT_FALSE(supported.empty());
   EXPECT_TRUE(supported.front().is_enabled);
   EXPECT_FALSE(platf::supported_gamepads(nullptr).empty());
-#ifdef _WIN32
+  #ifdef _WIN32
   config::input.gamepad_driver = config::GAMEPAD_DRIVER_VIGEMBUS;
   const auto &vigembus_gamepads = platf::supported_gamepads(std::addressof(platform_input));
   config::input.gamepad_driver = config::GAMEPAD_DRIVER_ALL;
@@ -922,12 +937,12 @@ TEST_F(VirtualHidDeviceTest, PlatformWrappersForwardToVirtualHidContext) {
   EXPECT_EQ(vigembus_gamepads[0].name, "auto");
   EXPECT_EQ(vigembus_gamepads[1].name, "x360");
   EXPECT_EQ(vigembus_gamepads[2].name, "ds4");
-#endif
-#ifdef __APPLE__
+  #endif
+  #ifdef __APPLE__
   EXPECT_EQ(platf::get_capabilities() & platf::platform_caps::controller_touch, 0U);
-#else
+  #else
   EXPECT_NE(platf::get_capabilities() & platf::platform_caps::controller_touch, 0U);
-#endif
+  #endif
 
   platf::free_gamepad(platform_input, 0);
   EXPECT_FALSE(platf::virtualhid::has_gamepad(platform_context, 0));
@@ -936,6 +951,8 @@ TEST_F(VirtualHidDeviceTest, PlatformWrappersForwardToVirtualHidContext) {
   platf::gamepad_touch(platform_input, {{0, 2}, LI_TOUCH_EVENT_DOWN, 1, 0.25F, 0.5F, 1.0F});
   platf::gamepad_motion(platform_input, {{0, 2}, LI_MOTION_TYPE_ACCEL, 1.0F, 2.0F, 3.0F});
   platf::gamepad_battery(platform_input, {{0, 2}, LI_BATTERY_STATE_FULL, 100});
+
+#endif
 
   auto platform_client = platf::allocate_client_input_context(platform_input);
   ASSERT_NE(platform_client, nullptr);

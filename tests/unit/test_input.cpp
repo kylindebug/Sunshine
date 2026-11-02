@@ -250,6 +250,25 @@ TEST_F(InputGamepadSessionTest, RejectsMalformedBatchablePacketsAtQueueIngress) 
   }
 }
 
+#ifdef _WIN32
+TEST_F(InputGamepadSessionTest, DesktopReconnectsNeverCreateControllersEvenWithLegacySettings) {
+  const std::string session_id = "desktop-client-certificate";
+  auto first = input::alloc(std::make_shared<safe::mail_raw_t>(), session_id);
+  ASSERT_NE(first, nullptr);
+  const auto desktop_devices = runtime().active_device_count();
+  const platf::gamepad_arrival_t metadata {LI_CTYPE_XBOX, 0, 0};
+  EXPECT_EQ(input::testing::alloc_gamepad(first, 0, metadata), -1);
+  EXPECT_EQ(runtime().active_device_count(), desktop_devices);
+  const std::weak_ptr<input::input_t> paused = first;
+  first.reset();
+  auto resumed = input::alloc(std::make_shared<safe::mail_raw_t>(), session_id);
+  EXPECT_EQ(paused.lock(), resumed);
+  EXPECT_EQ(input::testing::gamepad_id(resumed, 0), -1);
+  EXPECT_EQ(runtime().active_device_count(), desktop_devices);
+  input::terminate_gamepads(session_id);
+  EXPECT_EQ(runtime().active_device_count(), desktop_devices);
+}
+#else
 TEST_F(InputGamepadSessionTest, ReusesGamepadsAcrossPauseAndDestroysThemOnTermination) {
   const std::string session_id = "paired-client-certificate";
   auto first_mail = std::make_shared<safe::mail_raw_t>();
@@ -281,6 +300,7 @@ TEST_F(InputGamepadSessionTest, ReusesGamepadsAcrossPauseAndDestroysThemOnTermin
   auto replacement = input::alloc(std::make_shared<safe::mail_raw_t>(), session_id);
   EXPECT_NE(replacement, resumed);
 }
+#endif
 
 TEST_F(InputGamepadSessionTest, RefreshesSharedVirtualInputAfterLicenseStateChanges) {
   ASSERT_NE(context().keyboard, nullptr);

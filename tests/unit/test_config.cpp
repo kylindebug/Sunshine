@@ -112,15 +112,16 @@ TEST_F(ConfigPersistenceTest, DoesNotReplaceAnExistingOption) {
   EXPECT_EQ(file_handler::read_file(config_file().string().c_str()), "gamepad_driver = vigembus\n");
 }
 
-TEST_F(ConfigPersistenceTest, SelectsAllDriversOnlyForLicensedUsersWithoutAPreference) {
-  EXPECT_FALSE(config::select_all_gamepad_drivers_if_licensed(false));
-  EXPECT_TRUE(config::input.gamepad_driver.empty());
+TEST_F(ConfigPersistenceTest, LegacyControllerOptionsCannotEnableGamepads) {
+  const auto before = config::input;
+  for (const auto *driver : {"all", "virtualhid", "vigembus"}) {
+    config::apply_config_for_test(std::string {"controller = enabled\ngamepad_driver = "} + driver + "\ngamepad = ds5\nkeyboard = enabled\nmouse = enabled\nnative_pen_touch = enabled\n");
+    EXPECT_FALSE(config::input.controller);
+    EXPECT_TRUE(config::input.gamepad_driver.empty());
+    EXPECT_TRUE(config::input.keyboard);
+    EXPECT_TRUE(config::input.mouse);
+    EXPECT_TRUE(config::input.native_pen_touch);
+  }
   EXPECT_TRUE(file_handler::read_file(config_file().string().c_str()).empty());
-
-  EXPECT_TRUE(config::select_all_gamepad_drivers_if_licensed(true));
-  EXPECT_EQ(config::input.gamepad_driver, config::GAMEPAD_DRIVER_ALL);
-  EXPECT_EQ(file_handler::read_file(config_file().string().c_str()), "gamepad_driver = all\n");
-
-  EXPECT_FALSE(config::select_all_gamepad_drivers_if_licensed(true));
-  EXPECT_EQ(file_handler::read_file(config_file().string().c_str()), "gamepad_driver = all\n");
+  config::input = before;
 }

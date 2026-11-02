@@ -117,23 +117,20 @@ namespace system_tray {
 
 #ifdef _WIN32
   /**
-   * @brief Update the Virtual HID Driver license submenu and optional notification.
+   * @brief Ignore legacy license tray updates in the remote-desktop fork.
    *
-   * @param license Latest machine license details.
-   * @param notify_if_unlicensed Whether to notify the user when the machine is not activated and ViGEmBus is not exclusively selected.
+   * @param license Unused machine license details.
+   * @param notify_if_unlicensed Unused legacy notification preference.
    */
   void update_tray_virtualhid_license(const lvh::LicenseStatus &license, bool notify_if_unlicensed);
 
   /**
-   * @brief Query the Virtual HID Driver license and prepare the startup tray state.
+   * @brief Compatibility no-op; never query a controller license during startup.
    */
   void prepare_tray_virtualhid_license();
 
   /**
-   * @brief Show an update notification for an unsupported Virtual HID Driver.
-   *
-   * Existing notifications are preserved while the driver choice is unset, when ViGEmBus is exclusively selected,
-   * or when the driver is absent or supported.
+   * @brief Ignore legacy controller driver notifications.
    *
    * @param installed Whether the driver is installed.
    * @param version Installed driver version.
@@ -148,7 +145,7 @@ namespace system_tray {
   );
 
   /**
-   * @brief Query the Virtual HID Driver version and prepare its startup notification.
+   * @brief Compatibility no-op; no controller driver notification is prepared.
    */
   void prepare_tray_virtualhid_driver();
 #endif

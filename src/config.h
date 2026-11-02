@@ -301,7 +301,7 @@ namespace config {
     bool keyboard;  ///< Enable keyboard input from clients.
     bool key_rightalt_to_key_win;  ///< Map the client Right Alt key to the Windows key.
     bool mouse;  ///< Enable mouse input from clients.
-    bool controller;  ///< Enable controller input from clients.
+    bool controller;  ///< Always false in the remote-desktop fork; legacy settings cannot enable controllers.
 
     bool always_send_scancodes;  ///< Always send keyboard scancodes when available.
 
@@ -438,11 +438,4 @@ namespace config {
    */
   bool persist_config_option_if_missing(std::string_view name, std::string_view value);
 
-  /**
-   * @brief Select all available gamepad drivers when a licensed user has not made a choice.
-   *
-   * @param virtualhid_licensed Whether Virtual HID Driver has an active machine license.
-   * @return True when the `all` preference was persisted and applied; otherwise, false.
-   */
-  bool select_all_gamepad_drivers_if_licensed(bool virtualhid_licensed);
 }  // namespace config
