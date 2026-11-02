@@ -66,7 +66,11 @@ namespace platf {
    * @param nr Unused controller slot.
    * @param gamepad_state Unused controller state.
    */
-  void gamepad_update(input_t & /*input*/, int /*nr*/, const gamepad_state_t & /*gamepad_state*/) {}
+  void gamepad_update(input_t &input, int nr, const gamepad_state_t &gamepad_state) {
+    static_cast<void>(input);
+    static_cast<void>(nr);
+    static_cast<void>(gamepad_state);
+  }
 
   void gamepad_touch(input_t &, const gamepad_touch_t &) {}
 
