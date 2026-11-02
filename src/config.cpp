@@ -851,11 +851,8 @@ namespace config {
     500ms,  // key_repeat_delay
     std::chrono::duration<double> {1 / 24.9},  // key_repeat_period
 
-    {
-      platf::supported_gamepads(nullptr).front().name.data(),
-      platf::supported_gamepads(nullptr).front().name.size(),
-    },  // Default gamepad
-    {},  // gamepad_driver remains unset until the user chooses a Windows driver policy
+    "auto",  // Legacy placeholder; no gamepad is enumerated or created.
+    {},  // Desktop fork has no gamepad driver selection.
     true,  // back as touchpad click enabled for PlayStation-style gamepads
     true,  // client gamepads with motion events use PlayStation-style emulation
     true,  // client gamepads with touchpads use PlayStation-style emulation
