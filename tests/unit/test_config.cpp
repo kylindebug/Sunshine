@@ -57,10 +57,15 @@ namespace {
     void SetUp() override {
       original_config_file_ = config::sunshine.config_file;
       original_gamepad_driver_ = config::input.gamepad_driver;
+      original_input_ = config::input;
+      original_file_apps_ = config::stream.file_apps;
       config_file_ = std::filesystem::temp_directory_path() / "sunshine_test_config_persistence.conf";  // NOSONAR(cpp:S5443): safe for tests
       std::filesystem::remove(config_file_);
       config::sunshine.config_file = config_file_.string();
       config::input.gamepad_driver.clear();
+      apps_file_ = config_file_.string() + ".apps.json";
+      config::stream.file_apps = apps_file_.string();
+      ASSERT_EQ(file_handler::write_file(apps_file_.string().c_str(), "{\"apps\":[]}"), 0);
     }
 
     /**
@@ -69,7 +74,10 @@ namespace {
     void TearDown() override {
       config::sunshine.config_file = std::move(original_config_file_);
       config::input.gamepad_driver = std::move(original_gamepad_driver_);
+      config::input = std::move(original_input_);
+      config::stream.file_apps = std::move(original_file_apps_);
       std::filesystem::remove(config_file_);
+      std::filesystem::remove(apps_file_);
     }
 
     /**
@@ -85,6 +93,9 @@ namespace {
     std::filesystem::path config_file_;  ///< Temporary configuration file used by the test.
     std::string original_config_file_;  ///< Active configuration path restored after each test.
     std::string original_gamepad_driver_;  ///< Gamepad driver preference restored after each test.
+    config::input_t original_input_;  ///< Desktop input settings restored even after an assertion failure.
+    std::filesystem::path apps_file_;  ///< Temporary app list used only by config parsing tests.
+    std::string original_file_apps_;  ///< Original app-list path restored after each test.
   };
 
 }  // namespace

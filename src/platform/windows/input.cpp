@@ -60,7 +60,13 @@ namespace platf {
 
   void free_gamepad(input_t &, int) {}
 
-  void gamepad_update(input_t &, int, const gamepad_state_t &) {}
+  /**
+   * @brief Ignore controller state packets in the remote-desktop fork.
+   * @param input Unused desktop input context.
+   * @param nr Unused controller slot.
+   * @param gamepad_state Unused controller state.
+   */
+  void gamepad_update(input_t & /*input*/, int /*nr*/, const gamepad_state_t & /*gamepad_state*/) {}
 
   void gamepad_touch(input_t &, const gamepad_touch_t &) {}
 

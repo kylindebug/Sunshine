@@ -1779,13 +1779,6 @@ namespace config {
       input.keybindings.emplace(0xA5, 0x5B);
     }
 
-    to = std::numeric_limits<int>::min();
-    int_f(vars, "back_button_timeout", to);
-
-    if (to > std::numeric_limits<int>::min()) {
-      input.back_button_timeout = std::chrono::milliseconds {to};
-    }
-
     double repeat_frequency {0};
     double_between_f(vars, "key_repeat_frequency", repeat_frequency, {0, std::numeric_limits<double>::max()});
 
@@ -1801,7 +1794,7 @@ namespace config {
 
     // Consume legacy controller settings so an existing config remains readable,
     // but never enable a feature removed from this remote-desktop fork.
-    for (const auto *key : {"controller", "gamepad_driver", "gamepad", "ds4_back_as_touchpad_click", "motion_as_ds4", "touchpad_as_ds4", "virtualhid_randomize_mac"}) {
+    for (const auto *key : {"controller", "gamepad_driver", "gamepad", "back_button_timeout", "ds4_back_as_touchpad_click", "motion_as_ds4", "touchpad_as_ds4", "virtualhid_randomize_mac"}) {
       vars.erase(key);
     }
     input.controller = false;
