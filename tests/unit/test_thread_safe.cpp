@@ -45,3 +45,45 @@ TEST(ThreadSafeQueue, RejectsItemsAfterStop) {
 
   EXPECT_FALSE(queue.raise(1));
 }
+
+TEST(ThreadSafeShared, DestroysElementWhenConstructFails) {
+  struct tracked_t {
+    int *destroyed {nullptr};
+
+    ~tracked_t() {
+      if (destroyed) {
+        ++(*destroyed);
+      }
+    }
+  };
+
+  int destroyed = 0;
+  int destruct_cb_calls = 0;
+  int attempts = 0;
+
+  auto shared = safe::make_shared<tracked_t>(
+    [&](tracked_t &value) {
+      value.destroyed = &destroyed;
+      return attempts++ == 0 ? -1 : 0;
+    },
+    [&](tracked_t &) {
+      ++destruct_cb_calls;
+    }
+  );
+
+  {
+    auto failed_ref = shared.ref();
+    EXPECT_FALSE(failed_ref);
+    EXPECT_EQ(destroyed, 1);
+    EXPECT_EQ(destruct_cb_calls, 0);
+  }
+
+  {
+    auto ok_ref = shared.ref();
+    ASSERT_TRUE(ok_ref);
+    EXPECT_EQ(destroyed, 1);
+  }
+
+  EXPECT_EQ(destroyed, 2);
+  EXPECT_EQ(destruct_cb_calls, 1);
+}
