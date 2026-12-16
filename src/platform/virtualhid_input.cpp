@@ -944,10 +944,149 @@ namespace platf::virtualhid {
     }
   }
 
-  void unicode(input_context_t &context, const char *utf8, int size) {
-    if (context.keyboard && utf8 && size > 0) {
-      log_failure("submit libvirtualhid text input"sv, context.keyboard->type_text({.text = std::string {utf8, static_cast<std::size_t>(size)}}));
+#if defined(__linux__) || defined(__FreeBSD__)
+  namespace {
+    struct ascii_keystroke_t {
+      std::uint16_t key_code;
+      bool shift;
+    };
+
+    std::optional<ascii_keystroke_t> ascii_to_keystroke(unsigned char ch) {
+      if (ch >= 'a' && ch <= 'z') {
+        return ascii_keystroke_t {static_cast<std::uint16_t>(0x41 + (ch - 'a')), false};
+      }
+      if (ch >= 'A' && ch <= 'Z') {
+        return ascii_keystroke_t {static_cast<std::uint16_t>(0x41 + (ch - 'A')), true};
+      }
+      if (ch >= '0' && ch <= '9') {
+        return ascii_keystroke_t {static_cast<std::uint16_t>(0x30 + (ch - '0')), false};
+      }
+      switch (ch) {
+        case ' ':
+          return ascii_keystroke_t {0x20, false};
+        case '\t':
+          return ascii_keystroke_t {0x09, false};
+        case '\r':
+        case '\n':
+          return ascii_keystroke_t {0x0D, false};
+        case '\b':
+          return ascii_keystroke_t {0x08, false};
+        case '!':
+          return ascii_keystroke_t {0x31, true};
+        case '@':
+          return ascii_keystroke_t {0x32, true};
+        case '#':
+          return ascii_keystroke_t {0x33, true};
+        case '$':
+          return ascii_keystroke_t {0x34, true};
+        case '%':
+          return ascii_keystroke_t {0x35, true};
+        case '^':
+          return ascii_keystroke_t {0x36, true};
+        case '&':
+          return ascii_keystroke_t {0x37, true};
+        case '*':
+          return ascii_keystroke_t {0x38, true};
+        case '(':
+          return ascii_keystroke_t {0x39, true};
+        case ')':
+          return ascii_keystroke_t {0x30, true};
+        case ';':
+          return ascii_keystroke_t {0xBA, false};
+        case '=':
+          return ascii_keystroke_t {0xBB, false};
+        case ',':
+          return ascii_keystroke_t {0xBC, false};
+        case '-':
+          return ascii_keystroke_t {0xBD, false};
+        case '.':
+          return ascii_keystroke_t {0xBE, false};
+        case '/':
+          return ascii_keystroke_t {0xBF, false};
+        case '`':
+          return ascii_keystroke_t {0xC0, false};
+        case '[':
+          return ascii_keystroke_t {0xDB, false};
+        case '\\':
+          return ascii_keystroke_t {0xDC, false};
+        case ']':
+          return ascii_keystroke_t {0xDD, false};
+        case '\'':
+          return ascii_keystroke_t {0xDE, false};
+        case ':':
+          return ascii_keystroke_t {0xBA, true};
+        case '+':
+          return ascii_keystroke_t {0xBB, true};
+        case '<':
+          return ascii_keystroke_t {0xBC, true};
+        case '_':
+          return ascii_keystroke_t {0xBD, true};
+        case '>':
+          return ascii_keystroke_t {0xBE, true};
+        case '?':
+          return ascii_keystroke_t {0xBF, true};
+        case '~':
+          return ascii_keystroke_t {0xC0, true};
+        case '{':
+          return ascii_keystroke_t {0xDB, true};
+        case '|':
+          return ascii_keystroke_t {0xDC, true};
+        case '}':
+          return ascii_keystroke_t {0xDD, true};
+        case '"':
+          return ascii_keystroke_t {0xDE, true};
+        default:
+          return std::nullopt;
+      }
     }
+
+    void submit_ascii_keystroke(lvh::Keyboard &keyboard, ascii_keystroke_t keystroke) {
+      constexpr std::uint16_t vk_lshift = 0xA0;
+      if (keystroke.shift) {
+        log_failure("submit libvirtualhid text shift down"sv, keyboard.submit(keyboard_event(vk_lshift, false, 0, false)));
+      }
+      log_failure("submit libvirtualhid text key down"sv, keyboard.submit(keyboard_event(keystroke.key_code, false, 0, false)));
+      log_failure("submit libvirtualhid text key up"sv, keyboard.submit(keyboard_event(keystroke.key_code, true, 0, false)));
+      if (keystroke.shift) {
+        log_failure("submit libvirtualhid text shift up"sv, keyboard.submit(keyboard_event(vk_lshift, true, 0, false)));
+      }
+    }
+  }  // namespace
+#endif
+
+  void unicode(input_context_t &context, const char *utf8, int size) {
+    if (!context.keyboard || !utf8 || size <= 0) {
+      return;
+    }
+
+#if defined(__linux__) || defined(__FreeBSD__)
+    const std::string_view text {utf8, static_cast<std::size_t>(size)};
+    std::string fallback_chunk;
+    auto flush_fallback = [&]() {
+      if (!fallback_chunk.empty()) {
+        log_failure("submit libvirtualhid text input"sv, context.keyboard->type_text({.text = fallback_chunk}));
+        fallback_chunk.clear();
+      }
+    };
+
+    for (std::size_t i = 0; i < text.size(); ++i) {
+      const auto byte = static_cast<unsigned char>(text[i]);
+      if (byte < 0x80U) {
+        if (const auto keystroke = ascii_to_keystroke(byte); keystroke.has_value()) {
+          flush_fallback();
+          submit_ascii_keystroke(*context.keyboard, *keystroke);
+          if (byte == '\r' && i + 1 < text.size() && text[i + 1] == '\n') {
+            ++i;
+          }
+          continue;
+        }
+      }
+      fallback_chunk.push_back(text[i]);
+    }
+    flush_fallback();
+#else
+    log_failure("submit libvirtualhid text input"sv, context.keyboard->type_text({.text = std::string {utf8, static_cast<std::size_t>(size)}}));
+#endif
   }
 
   void touch_update(client_context_t &context, const touch_port_t &touch_port, const touch_input_t &touch) {
